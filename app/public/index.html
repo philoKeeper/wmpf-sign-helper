@@ -3,209 +3,393 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>扫码签到 · 位置助手</title>
+<title>位置助手 Pro · 扫码签到增强版</title>
 <style>
-  :root { color-scheme: dark; }
+  :root {
+    color-scheme: dark;
+    --bg: #0c0f14;
+    --panel: #141922;
+    --panel-2: #10151d;
+    --line: #232c3a;
+    --text: #e8edf5;
+    --muted: #8491a5;
+    --faint: #5c6779;
+    --accent: #3b82f6;
+    --accent-hi: #60a5fa;
+    --green: #34d399;
+    --red: #f87171;
+    --amber: #fbbf24;
+  }
   * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
   body {
-    margin: 0; min-height: 100vh; background: #0f1115; color: #e6e8ee;
-    font: 15px/1.6 "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
-    display: flex; justify-content: center; padding: 32px 16px;
+    min-height: 100vh; background: radial-gradient(1200px 500px at 50% -180px, #16233a 0%, var(--bg) 62%);
+    color: var(--text); font: 14px/1.6 "Microsoft YaHei", "PingFang SC", -apple-system, "Segoe UI", sans-serif;
+    display: flex; justify-content: center; padding: 28px 14px 40px;
   }
-  .wrap { width: 100%; max-width: 620px; }
-  h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
-  .sub { color: #8b93a7; font-size: 13px; margin-bottom: 24px; }
-  .card {
-    background: #171a21; border: 1px solid #232833; border-radius: 12px;
-    padding: 18px 20px; margin-bottom: 14px;
+  .wrap { width: 100%; max-width: 700px; }
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  h1 { font-size: 22px; margin: 0; font-weight: 700; letter-spacing: .2px; }
+  h1 span { color: var(--accent-hi); font-weight: 700; margin-left: 4px; }
+  .sub { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; padding: 5px 12px;
+    border-radius: 999px; border: 1px solid transparent; white-space: nowrap;
   }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; }
-  .row + .row { border-top: 1px solid #1e232d; }
-  .k { color: #8b93a7; font-size: 13px; }
-  .v { font-size: 14px; text-align: right; word-break: break-all; }
-  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 3px 10px; border-radius: 999px; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; }
-  .on { background: #10281a; color: #4ade80; } .on .dot { background: #4ade80; }
-  .off { background: #2a1414; color: #f87171; } .off .dot { background: #f87171; }
-  .wait { background: #2a2413; color: #fbbf24; } .wait .dot { background: #fbbf24; }
-  button {
-    border: 0; border-radius: 10px; padding: 11px 16px; font-size: 14px; font-weight: 600;
-    cursor: pointer; font-family: inherit; transition: filter .15s;
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px rgba(255,255,255,.04); }
+  .badge.on { background: rgba(52,211,153,.10); color: var(--green); border-color: rgba(52,211,153,.22); }
+  .badge.off { background: rgba(248,113,113,.10); color: var(--red); border-color: rgba(248,113,113,.22); }
+  .badge.wait { background: rgba(251,191,36,.10); color: var(--amber); border-color: rgba(251,191,36,.22); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin-bottom: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+  .card-title { font-size: 12px; color: var(--muted); letter-spacing: .5px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+  .rows { display: grid; grid-template-columns: 112px 1fr; row-gap: 0; }
+  .rows > div { padding: 8px 0; border-top: 1px solid #1c2430; min-width: 0; }
+  .rows > div:nth-child(-n+2) { border-top: 0; }
+  .k { color: var(--muted); font-size: 13px; }
+  .v { text-align: right; font-size: 13.5px; word-break: break-all; }
+  .v.mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12.5px; }
+  .v .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 5px; background: #1d2938; color: #9fb3cd; margin-left: 6px; vertical-align: 1px; }
+  .tag.ok { background: rgba(52,211,153,.12); color: var(--green); }
+  .tag.warn { background: rgba(251,191,36,.12); color: var(--amber); }
+  .tag.blue { background: rgba(59,130,246,.15); color: var(--accent-hi); }
+  .btn {
+    border: 0; border-radius: 11px; padding: 11px 15px; font-size: 13.5px; font-weight: 600; cursor: pointer;
+    font-family: inherit; transition: filter .15s, transform .05s; color: var(--text); background: #222c3b;
   }
-  button:hover { filter: brightness(1.12); }
-  button:disabled { opacity: .45; cursor: not-allowed; }
-  .primary { background: #2563eb; color: #fff; width: 100%; font-size: 15px; padding: 14px; }
-  .ghost { background: #232833; color: #c9cfdd; flex: 1; }
-  .row2 { display: flex; gap: 10px; margin-top: 10px; }
-  .dist { font-size: 13px; color: #8b93a7; margin-top: 10px; }
-  .dist b { color: #4ade80; font-size: 15px; }
-  .dist .bad { color: #f87171; }
-  input {
-    background: #11141a; border: 1px solid #2a3040; color: #e6e8ee; border-radius: 8px;
-    padding: 9px 11px; font-size: 14px; width: 100%; font-family: inherit;
-  }
-  .manual { display: none; gap: 8px; margin-top: 10px; }
+  .btn:hover { filter: brightness(1.14); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; filter: none; }
+  .primary { width: 100%; padding: 15px; font-size: 15px; background: var(--accent); color: #fff; border-radius: 13px; letter-spacing: .3px; box-shadow: 0 8px 22px rgba(59,130,246,.22); }
+  .primary:hover { background: #4b8ff7; }
+  .primary small { display: block; font-weight: 400; font-size: 11.5px; opacity: .82; margin-top: 1px; }
+  .row2 { display: flex; gap: 8px; margin-top: 9px; flex-wrap: wrap; }
+  .row2 .btn { flex: 1 1 110px; background: #1d2633; color: #cdd7e6; font-weight: 500; padding: 9px 10px; font-size: 13px; }
+  .manual { display: none; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .manual.show { display: flex; }
-  .hint { color: #6b7385; font-size: 12px; margin-top: 10px; }
-  .log { font-family: Consolas, monospace; font-size: 12px; color: #7f8899; white-space: pre-wrap; }
+  .field { flex: 1 1 150px; min-width: 0; }
+  .field label { display: block; font-size: 11px; color: var(--faint); margin-bottom: 3px; }
+  input {
+    width: 100%; background: var(--panel-2); border: 1px solid #2a3546; color: var(--text); border-radius: 9px;
+    padding: 9px 11px; font-size: 13.5px; font-family: Consolas, monospace; outline: none;
+  }
+  input:focus { border-color: var(--accent); }
+  .manual .btn { flex: 0 0 auto; align-self: flex-end; padding: 9px 13px; }
+  .msg { margin-top: 11px; font-size: 13px; min-height: 20px; color: var(--muted); }
+  .msg.good { color: var(--green); }
+  .msg.bad { color: var(--red); }
+  .msg.warn { color: var(--amber); }
+  .msg b { font-family: Consolas, monospace; font-weight: 600; }
+  .cands { margin-top: 12px; display: none; }
+  .cands.show { display: block; }
+  .cands-head { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .cand {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left;
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--text); border-radius: 10px;
+    padding: 8px 11px; margin-bottom: 6px; cursor: pointer; font-family: inherit;
+  }
+  .cand:hover { border-color: #3a4c66; background: #151d29; }
+  .cand.active { border-color: rgba(59,130,246,.65); background: rgba(59,130,246,.08); }
+  .cand .left { min-width: 0; }
+  .cand .name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cand .path { font-family: Consolas, monospace; font-size: 11px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 430px; }
+  .cand .meta { font-family: Consolas, monospace; font-size: 11.5px; color: #9fb3cd; white-space: nowrap; }
+  .notice { display: none; margin-top: 11px; padding: 9px 11px; border-radius: 10px; font-size: 12.5px; line-height: 1.55; }
+  .notice.show { display: block; }
+  .notice.info { background: rgba(59,130,246,.09); border: 1px solid rgba(59,130,246,.22); color: #a9c8ff; }
+  .notice.warn { background: rgba(251,191,36,.08); border: 1px solid rgba(251,191,36,.22); color: #f3d58a; }
+  .log { font-family: Consolas, monospace; font-size: 11.5px; color: #8090a6; white-space: pre-wrap; line-height: 1.75; }
+  .log .fake { color: var(--green); }
+  .log .real { color: #b0bccd; }
+  .foot { color: var(--faint); font-size: 11.5px; text-align: center; margin-top: 14px; line-height: 1.8; }
+  @media (max-width: 520px) { .rows { grid-template-columns: 94px 1fr; } .cand .meta { display: none; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>扫码签到 · 位置助手</h1>
-  <div class="sub">先开本工具，再开小程序。进到签到页面后，点下面的按钮。</div>
+  <header>
+    <div>
+      <h1>位置助手<span>Pro</span></h1>
+      <div class="sub">自动保持注入 · 支持 Promise / 回调 / 持续定位 · 重开小程序自动恢复</div>
+    </div>
+    <span id="badgeMini" class="badge off"><span class="dot"></span><span id="txtMini">未连接</span></span>
+  </header>
 
   <div class="card">
-    <div class="row">
-      <span class="k">小程序连接</span>
-      <span id="badgeMini" class="badge off"><span class="dot"></span><span id="txtMini">未连接</span></span>
-    </div>
-    <div class="row">
-      <span class="k">当前页面</span>
-      <span class="v" id="route">—</span>
-    </div>
-    <div class="row">
-      <span class="k">签到标题</span>
-      <span class="v" id="title">—</span>
-    </div>
-    <div class="row">
-      <span class="k">签到状态</span>
-      <span class="v" id="status">—</span>
-    </div>
-    <div class="row">
-      <span class="k">签到场</span>
-      <span class="v" id="addr">—</span>
-    </div>
-    <div class="row">
-      <span class="k">当前伪造坐标</span>
-      <span class="v" id="fake">—</span>
+    <div class="card-title"><span>运行状态</span><span id="watchTag" class="tag blue">看门狗：待机</span></div>
+    <div class="rows">
+      <div class="k">当前页面</div><div class="v mono" id="route">—</div>
+      <div class="k">签到标题</div><div class="v" id="title">—</div>
+      <div class="k">签到点</div><div class="v" id="addr">—</div>
+      <div class="k">当前伪造坐标</div><div class="v mono" id="fake">—</div>
+      <div class="k">定位拦截</div><div class="v" id="intercept">—</div>
     </div>
   </div>
 
   <div class="card">
-    <button class="primary" id="btnHere">使用签到点坐标（距离归零）</button>
+    <div class="card-title"><span>操作</span><span id="targetTag" class="tag">签到目标：—</span></div>
+    <button class="primary" id="btnHere">使用签到点坐标（距离归零）<small>点一次后自动保持，重开小程序也会自动恢复</small></button>
     <div class="row2">
-      <button class="ghost" id="btnCheck">检测当前距离</button>
-      <button class="ghost" id="btnManual">手动输入</button>
-      <button class="ghost" id="btnClear">恢复真实</button>
+      <button class="btn" id="btnCheck">检测当前距离</button>
+      <button class="btn" id="btnManual">手动输入坐标</button>
+      <button class="btn" id="btnClear">恢复真实定位</button>
     </div>
     <div class="manual" id="manual">
-      <input id="inpLat" placeholder="纬度 latitude" value="39.9499588">
-      <input id="inpLng" placeholder="经度 longitude" value="116.3401794">
-      <button class="ghost" id="btnSet" style="flex:0 0 72px">确定</button>
+      <div class="field"><label>纬度 latitude（-90 ~ 90）</label><input id="inpLat" placeholder="例如 39.904200" value="39.904200" inputmode="decimal"></div>
+      <div class="field"><label>经度 longitude（-180 ~ 180）</label><input id="inpLng" placeholder="例如 116.407400" value="116.407400" inputmode="decimal"></div>
+      <button class="btn" id="btnSwap" title="交换纬度和经度">⇄ 交换</button>
+      <button class="btn" id="btnSet" style="background:#2563eb;color:#fff">应用</button>
     </div>
-    <div class="dist" id="dist"></div>
-    <div class="hint">点完上面按钮，回到小程序里正常点「签到」即可。</div>
+    <div class="msg" id="msg">先开本工具，再在微信里打开目标小程序并进入签到页。</div>
+    <div class="notice" id="notice"></div>
+    <div class="cands" id="cands">
+      <div class="cands-head">当前页面里发现多个坐标，点一个作为目标（带半径、名称、路径像签到点的排在前面）：</div>
+      <div id="candList"></div>
+    </div>
   </div>
 
   <div class="card">
-    <div class="k" style="margin-bottom:8px">最近定位调用</div>
+    <div class="card-title"><span>最近定位调用（最近 8 条）</span><span id="ctxTag" class="tag">上下文 —</span></div>
     <div class="log" id="log">—</div>
+  </div>
+
+  <div class="foot">
+    仅对按经纬度距离校验的签到有效 · 坐标与时间会入库，管理员可见<br>
+    若仍停在原地：看「定位拦截」一栏，再按提示操作；实在不行关掉小程序窗口重开一次。
   </div>
 </div>
 
 <script>
-const $ = (id) => document.getElementById(id);
-const STATUS_TEXT = { 0: "未签到", 1: "未签到", 2: "已签到" };
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var last = null;
+  var lastCandKey = "";
+  var busy = false;
+  var manualOpen = false;
+  var lockMsgUntil = 0;
+  var STATUS_TEXT = { 0: "未签到", 1: "未签到", 2: "已签到" };
 
-function setBadge(el, cls, text) {
-  el.className = "badge " + cls;
-  el.querySelector(".dot").style.background = cls === "on" ? "#4ade80" : cls === "wait" ? "#fbbf24" : "#f87171";
-  el.querySelector("span:last-child").textContent = text;
-}
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; });
+  }
+  function fmt(n, d) { return typeof n === "number" && isFinite(n) ? n.toFixed(d == null ? 6 : d) : "—"; }
+  function setBadge(cls, text) {
+    $("badgeMini").className = "badge " + cls;
+    $("txtMini").textContent = text;
+  }
+  function showMsg(text, kind) {
+    var m = $("msg");
+    m.className = "msg" + (kind ? " " + kind : "");
+    m.innerHTML = text;
+  }
+  function showAction(text, kind, ms) {
+    showMsg(text, kind);
+    lockMsgUntil = Date.now() + (ms || 5000);
+  }
+  function setNotice(text, kind) {
+    var n = $("notice");
+    if (!text) { n.className = "notice"; n.innerHTML = ""; return; }
+    n.className = "notice show " + (kind || "info");
+    n.innerHTML = text;
+  }
+  function post(url) {
+    return fetch(url, { method: "POST", cache: "no-store" }).then(function (r) { return r.json().catch(function () { return { ok: false, error: "返回解析失败" }; }); }).catch(function () { return { ok: false, error: "工具未运行" }; });
+  }
 
-async function post(url) {
-  const r = await fetch(url, { method: "POST" });
-  return await r.json().catch(() => ({ ok: false, error: "返回解析失败" }));
-}
+  function renderCandidates(d) {
+    var st = d.state || {};
+    var cands = Array.isArray(st.candidates) ? st.candidates : [];
+    var box = $("cands");
+    if (cands.length <= 1) { box.className = "cands"; $("candList").innerHTML = ""; lastCandKey = ""; return; }
+    box.className = "cands show";
+    var key = cands.map(function (c) { return c.path + ":" + c.latitude + ":" + c.longitude; }).join("|")
+      + "|active:" + (d.desired ? d.desired.latitude + "," + d.desired.longitude : "");
+    if (key === lastCandKey) return;
+    lastCandKey = key;
+    var html = "";
+    cands.forEach(function (c, i) {
+      var isActive = d.desired && d.desired.latitude === c.latitude && d.desired.longitude === c.longitude;
+      var name = c.name || "未命名坐标";
+      var meta = fmt(c.latitude, 5) + ", " + fmt(c.longitude, 5) + (c.radius ? " · 半径 " + c.radius + "m" : "");
+      html += '<button class="cand' + (isActive ? " active" : "") + '" data-idx="' + i + '">'
+        + '<div class="left"><div class="name">' + esc(name) + '</div><div class="path">' + esc(c.path) + '</div></div>'
+        + '<div class="meta">' + esc(meta) + '</div></button>';
+    });
+    $("candList").innerHTML = html;
+    Array.prototype.forEach.call($("candList").querySelectorAll(".cand"), function (btn) {
+      btn.onclick = function () {
+        if (busy) return;
+        var idx = Number(btn.getAttribute("data-idx"));
+        chooseHere(idx);
+      };
+    });
+  }
 
-async function refresh() {
+  function refresh() {
+    return fetch("/api/state", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
+      last = d;
+      if (!d.miniapp) {
+        setBadge("off", "未连接");
+        $("route").textContent = "—"; $("title").textContent = "—"; $("addr").textContent = "—"; $("fake").textContent = "—"; $("intercept").textContent = "—";
+        $("watchTag").textContent = "看门狗：待机"; $("ctxTag").textContent = "上下文 —"; $("targetTag").textContent = "签到目标：—";
+        $("log").textContent = "—";
+        $("btnHere").disabled = true;
+        $("cands").className = "cands";
+        if (!busy && Date.now() > lockMsgUntil) showMsg("等待微信小程序连接：在微信里打开目标小程序并进入签到页。", "");
+        setNotice("", "");
+        return;
+      }
+      $("btnHere").disabled = busy;
+      if (!d.ok) {
+        setBadge("wait", "已连接，读取中");
+        $("route").textContent = d.error || "—";
+        $("watchTag").textContent = "看门狗：重连中";
+        return;
+      }
+      var s = d.state || {};
+      var log = Array.isArray(s.log) ? s.log : [];
+      var fakeCalls = log.filter(function (x) { return x && x.fake; }).length;
+      setBadge("on", "已连接");
+      $("route").textContent = s.route || "—";
+      $("title").textContent = s.title || "（非签到页 / 页面未暴露标题）";
+      if (s.addr) {
+        $("addr").textContent = (s.addr.name || "未命名") + (s.addr.radius != null ? "（半径 " + s.addr.radius + " 米）" : "");
+      } else { $("addr").textContent = "—"; }
+      if (s.fakePos) {
+        $("fake").innerHTML = fmt(Number(s.fakePos.latitude)) + ", " + fmt(Number(s.fakePos.longitude))
+          + (d.desired ? ' <span class="tag ' + (d.applied ? "ok" : "warn") + '">' + (d.desired.source === "manual" ? "手动" : "签到点") + (d.applied ? " · 已保持" : " · 未生效") + "</span>" : "");
+      } else {
+        $("fake").textContent = d.desired && d.desired.latitude != null ? "未应用（见提示）" : "未设置（用真实定位）";
+      }
+      if (fakeCalls > 0) $("intercept").innerHTML = '<span style="color:var(--green)">最近 ' + log.length + ' 次调用中 ' + fakeCalls + ' 次已拦截</span>';
+      else if (log.length > 0) $("intercept").innerHTML = '<span style="color:var(--amber)">最近 ' + log.length + ' 次调用仍是真实定位</span>';
+      else $("intercept").textContent = "尚未捕获到 wx.getLocation 调用";
+      $("watchTag").textContent = "看门狗：每 " + (d.watchMs || 500) + "ms 自动保持";
+      $("ctxTag").textContent = "上下文 " + (d.contexts || 1) + " 个" + (s.hookVersion ? " · hook v" + s.hookVersion : " · 未注入");
+      var topCand = s.addr || (s.candidates && s.candidates[0]);
+      $("targetTag").textContent = "签到目标：" + (topCand && topCand.radius != null ? "半径 " + topCand.radius + "m" : (topCand ? "已发现" : "未发现"));
+
+      // 提示逻辑
+      if (d.desired && d.desired.appId && s.appId && d.desired.appId !== s.appId) {
+        setNotice("保存的坐标属于另一个小程序（" + esc(d.desired.appId) + "），没有自动套用到当前小程序。进入目标小程序后重新点「使用签到点坐标」，或点「恢复真实定位」清除。", "warn");
+      } else if (d.desired && s.fakePos && fakeCalls === 0) {
+        setNotice("坐标已就绪，但本页最近还没有一次被拦截的定位调用。如果小程序页面仍停在原地，说明它在注入前就拿到了真实定位并缓存了 —— <b>把该小程序窗口关掉，重新打开一次</b>，本工具会自动重新注入并套用这个坐标。", "warn");
+      } else if (d.desired && !s.fakePos) {
+        setNotice("保存的坐标还没写进小程序，正在等待页面就绪……", "info");
+      } else if (!d.desired && s.candidates && s.candidates.length === 0) {
+        setNotice("当前页面数据里没有发现坐标对象。请确认已进入签到页；若页面不暴露签到点，可以用「手动输入坐标」。", "info");
+      } else {
+        setNotice("", "");
+      }
+
+      // 日志
+      if (log.length) {
+        $("log").innerHTML = log.map(function (x) {
+          var t = "";
+          if (x && x.t) { try { t = new Date(x.t).toTimeString().slice(0, 8); } catch (e) {} }
+          var cls = x && x.fake ? "fake" : "real";
+          return '<span class="' + cls + '">' + esc(x && x.api || "?") + "  " + esc(x && x.route || "—") + "  " + (x && x.fake ? "已伪造" : "真实") + "  " + esc(t) + "</span>";
+        }).join("\n");
+      } else { $("log").textContent = "—"; }
+
+      renderCandidates(d);
+      if (!busy && Date.now() > lockMsgUntil) {
+        if (d.desired && d.applied) showMsg("已设置伪造坐标，自动保持中。回到小程序正常填写并签到即可。", "good");
+        else if (d.desired && s.appId && d.desired.appId !== s.appId) showMsg("当前小程序与已保存坐标所属小程序不同。", "warn");
+        else if (!d.desired) showMsg("进入签到页后，点上面蓝色按钮即可。", "");
+      }
+    }).catch(function () {
+      setBadge("off", "工具未运行");
+      $("btnHere").disabled = true;
+    });
+  }
+
+  function chooseHere(idx) {
+    if (busy) return;
+    busy = true; $("btnHere").disabled = true;
+    showMsg("正在读取签到点坐标……", "");
+    post("/api/here?idx=" + idx).then(function (d) {
+      busy = false;
+      if (d.ok) {
+        var p = d.pos;
+        showAction("已把坐标设到签到点 <b>" + fmt(p.latitude) + ", " + fmt(p.longitude) + "</b>" + (d.radius != null ? "（半径 " + esc(d.radius) + " 米）" : "") + "，之后自动保持。", "good");
+      } else {
+        showAction(esc(d.error || "失败"), "bad");
+      }
+      refresh();
+    });
+  }
+
+  $("btnHere").onclick = function () { chooseHere(0); };
+
+  $("btnCheck").onclick = function () {
+    if (busy) return;
+    busy = true; $("btnCheck").disabled = true;
+    showMsg("检测中……", "");
+    post("/api/check").then(function (d) {
+      busy = false; $("btnCheck").disabled = false;
+      if (!d.ok) { showMsg(esc(d.error || "失败"), "bad"); refresh(); return; }
+      var loc = d.loc || {};
+      if (typeof d.distance === "number") {
+        var ok = d.radius && d.distance <= d.radius;
+        var extra = d.radius == null ? "" : "（半径 " + d.radius + " 米，" + (ok ? "范围内" : "超出范围") + "）";
+        showAction("检测到的当前位置距签到点 <b>" + d.distance + " 米</b>" + extra + " · 坐标 <b>" + fmt(Number(loc.latitude)) + ", " + fmt(Number(loc.longitude)) + "</b>", ok ? "good" : "warn");
+      } else {
+        showAction("当前定位返回：" + esc(JSON.stringify(loc)), "");
+      }
+      refresh();
+    });
+  };
+
+  $("btnManual").onclick = function () {
+    manualOpen = !manualOpen;
+    $("manual").className = "manual" + (manualOpen ? " show" : "");
+    if (manualOpen) $("inpLat").focus();
+  };
+
+  $("btnSwap").onclick = function () {
+    var a = $("inpLat").value; $("inpLat").value = $("inpLng").value; $("inpLng").value = a;
+  };
+
+  // 记住上次手动输入的坐标
   try {
-    const r = await fetch("/api/state", { cache: "no-store" });
-    const d = await r.json();
-    if (!d.miniapp) {
-      setBadge($("badgeMini"), "off", "未连接");
-      $("route").textContent = "—";
-      $("title").textContent = "—";
-      $("status").textContent = "—";
-      $("addr").textContent = "—";
-      $("fake").textContent = "—";
-      return false;
-    }
-    if (!d.ok) {
-      setBadge($("badgeMini"), "wait", "已连接，读取中");
-      if (d.error) $("route").textContent = d.error;
-      return true;
-    }
-    const s = d.state || {};
-    setBadge($("badgeMini"), "on", "已连接");
-    $("route").textContent = s.route || "—";
-    $("title").textContent = s.title || "（非签到页）";
-    $("status").textContent = (s.status === null || s.status === undefined) ? "—" : (STATUS_TEXT[s.status] || ("状态 " + s.status));
-    if (s.addr) {
-      $("addr").textContent = s.addr.name + "（半径 " + s.addr.radius + " 米）";
-    } else {
-      $("addr").textContent = "—";
-    }
-    $("fake").textContent = s.fakePos
-      ? (s.fakePos.latitude.toFixed(6) + ", " + s.fakePos.longitude.toFixed(6))
-      : "未设置（用真实定位）";
-    $("log").textContent = (s.log && s.log.length)
-      ? s.log.map(x => (x.api || "?") + "  " + (x.route || "") + "  " + (x.fake ? "伪造" : "真实")).join("\n")
-      : "—";
-    return true;
-  } catch (e) {
-    setBadge($("badgeMini"), "off", "工具未运行");
-    return false;
-  }
-}
+    var sl = localStorage.getItem("posHelper.lat"), sn = localStorage.getItem("posHelper.lng");
+    if (sl && sn) { $("inpLat").value = sl; $("inpLng").value = sn; }
+  } catch (e) {}
 
-$("btnHere").onclick = async () => {
-  $("btnHere").disabled = true;
-  const d = await post("/api/here");
-  $("btnHere").disabled = false;
-  if (d.ok) {
-    $("dist").innerHTML = "已把坐标设到签到点 <b>" + d.pos.latitude.toFixed(6) + ", " + d.pos.longitude.toFixed(6) + "</b>";
-    setTimeout(check, 200);
-  } else {
-    $("dist").innerHTML = '<span class="bad">' + (d.error || "失败") + "</span>";
-  }
+  $("btnSet").onclick = function () {
+    if (busy) return;
+    var lat = $("inpLat").value.trim(), lng = $("inpLng").value.trim();
+    if (lat === "" || lng === "" || !isFinite(Number(lat)) || !isFinite(Number(lng))) { showMsg("纬度、经度都要填数字。", "bad"); return; }
+    if (Number(lat) < -90 || Number(lat) > 90) { showMsg("纬度应在 -90 ~ 90 之间。如果复制的是「经度,纬度」，点一下「⇄ 交换」。", "bad"); return; }
+    busy = true; $("btnSet").disabled = true;
+    post("/api/set?lat=" + encodeURIComponent(lat) + "&lng=" + encodeURIComponent(lng)).then(function (d) {
+      busy = false; $("btnSet").disabled = false;
+      if (d.ok) {
+        try { localStorage.setItem("posHelper.lat", lat); localStorage.setItem("posHelper.lng", lng); } catch (e) {}
+        showAction("已设置手动坐标 <b>" + fmt(d.pos.latitude) + ", " + fmt(d.pos.longitude) + "</b>，之后自动保持。", "good");
+      } else { showMsg(esc(d.error || "失败"), "bad"); }
+      refresh();
+    });
+  };
+
+  $("btnClear").onclick = function () {
+    if (busy) return;
+    busy = true;
+    post("/api/clear").then(function (d) {
+      busy = false;
+      if (d.ok) showAction("已恢复真实定位，并清除了自动保持的坐标。", "good");
+      else showMsg(esc(d.error || "失败"), "bad");
+      refresh();
+    });
+  };
+
+  // 回车快捷应用
+  $("inpLat").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btnSet").click(); });
+  $("inpLng").addEventListener("keydown", function (e) { if (e.key === "Enter") $("btnSet").click(); });
+
   refresh();
-};
-
-$("btnCheck").onclick = check;
-async function check() {
-  $("btnCheck").disabled = true;
-  $("dist").textContent = "检测中…";
-  const d = await post("/api/check");
-  $("btnCheck").disabled = false;
-  if (!d.ok) { $("dist").innerHTML = '<span class="bad">' + (d.error || "失败") + "</span>"; return; }
-  const loc = d.loc || {};
-  if (typeof d.distance === "number") {
-    const ok = d.radius && d.distance <= d.radius;
-    $("dist").innerHTML = "距签到点 <b class=\"" + (ok ? "" : "bad") + "\">" + d.distance + " 米</b>（半径 " +
-      d.radius + " 米，" + (ok ? "范围内" : "超出") + "）　坐标 " +
-      Number(loc.latitude).toFixed(6) + ", " + Number(loc.longitude).toFixed(6);
-  } else {
-    $("dist").textContent = JSON.stringify(loc);
-  }
-}
-
-$("btnManual").onclick = () => $("manual").classList.toggle("show");
-$("btnSet").onclick = async () => {
-  const lat = $("inpLat").value.trim(), lng = $("inpLng").value.trim();
-  const d = await post("/api/set?lat=" + encodeURIComponent(lat) + "&lng=" + encodeURIComponent(lng));
-  $("dist").innerHTML = d.ok ? "已设置 <b>" + d.pos.latitude + ", " + d.pos.longitude + "</b>" : '<span class="bad">' + (d.error || "失败") + "</span>";
-  refresh();
-};
-$("btnClear").onclick = async () => {
-  const d = await post("/api/clear");
-  $("dist").textContent = d.ok ? "已恢复真实定位" : (d.error || "失败");
-  refresh();
-};
-
-refresh();
-setInterval(refresh, 2500);
+  setInterval(function () { if (!busy) refresh(); }, 1000);
+})();
 </script>
 </body>
 </html>
